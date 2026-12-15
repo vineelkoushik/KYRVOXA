@@ -1,6 +1,10 @@
-from fastapi import FastAPI
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from prometheus_fastapi_instrumentator import Instrumentator
+
 from app.config import settings
 from app.routers.auth import router as auth_router
 from app.routers.monitors import router as monitors_router
@@ -75,3 +79,34 @@ app.include_router(public_status_router)
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+frontend_dist = (
+    Path(__file__).resolve().parent.parent / "frontend" / "dist"
+)
+
+if frontend_dist.is_dir():
+    frontend_root = frontend_dist.resolve()
+    frontend_index = frontend_root / "index.html"
+
+    @app.get("/", include_in_schema=False)
+    def serve_frontend_root():
+        return FileResponse(frontend_index)
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_frontend(full_path: str):
+        requested_file = (frontend_root / full_path).resolve()
+
+        if (
+            requested_file != frontend_root
+            and frontend_root not in requested_file.parents
+        ):
+            raise HTTPException(status_code=404, detail="Not Found")
+
+        if requested_file.is_file():
+            return FileResponse(requested_file)
+
+        if Path(full_path).suffix:
+            raise HTTPException(status_code=404, detail="Not Found")
+
+        return FileResponse(frontend_index)
