@@ -16,6 +16,21 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_settings(self):
+        self.DATABASE_URL = self.DATABASE_URL.strip()
+
+        if self.DATABASE_URL.startswith("postgres://"):
+            self.DATABASE_URL = self.DATABASE_URL.replace(
+                "postgres://",
+                "postgresql+psycopg://",
+                1,
+            )
+        elif self.DATABASE_URL.startswith("postgresql://"):
+            self.DATABASE_URL = self.DATABASE_URL.replace(
+                "postgresql://",
+                "postgresql+psycopg://",
+                1,
+            )
+
         self.ENV = self.ENV.strip().lower()
         self.JWT_SECRET = self.JWT_SECRET.strip()
 
