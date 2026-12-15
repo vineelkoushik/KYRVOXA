@@ -78,6 +78,9 @@ services:
 
   grafana:
     image: grafana/grafana:12.2.0
+    environment:
+      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
     volumes:
       - grafana_data:/var/lib/grafana
     depends_on:
@@ -85,13 +88,16 @@ services:
     restart: unless-stopped
 
   nginx:
-    image: nginx:1.28-alpine
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
     ports:
       - "${NGINX_HTTP_PORT:-80}:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - api
+      - grafana
     restart: unless-stopped
 
 volumes:

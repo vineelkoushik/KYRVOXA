@@ -1,4 +1,3 @@
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -89,6 +88,9 @@ def test_admin_can_upgrade_workspace_to_pro(test_context):
     assert response.json() == {
         "workspace_id": admin["workspace_id"],
         "plan": "pro",
+        "monitor_count": 0,
+        "max_monitors": 20,
+        "min_interval_seconds": 30,
     }
 
     with TestingSessionLocal() as db:

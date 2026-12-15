@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Routes, Route, useLocation } from 'react-router-dom'
+import { NavLink, Routes, Route } from 'react-router-dom'
 import {
   Activity, LayoutDashboard, Monitor, AlertTriangle, Settings,
-  Search, Bell, Plus, ArrowUpRight, Clock3, ShieldCheck, Menu, X, ChartNoAxesCombined
+  Plus, ArrowUpRight, Clock3, ShieldCheck, X, ChartNoAxesCombined
 } from 'lucide-react'
 import { useAuth } from './context/useAuth'
 import { getMonitors, createMonitor } from './services/monitor-service'
@@ -13,6 +13,7 @@ import Analytics from './pages/Analytics'
 import Incidents from './pages/Incidents'
 import SettingsPage from './pages/Settings'
 import ProtectedRoute from './components/ProtectedRoute'
+import Topbar from './components/Topbar'
 import './App.css'
 
 const navigation = [
@@ -23,11 +24,11 @@ const navigation = [
   { label: 'Settings', path: '/settings', icon: Settings }
 ]
 
-function Sidebar() {
+function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth()
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${isOpen ? "mobile-open" : ""}`}>
       <div className="brand">
         <div className="brand-icon"><Activity size={22} /></div>
         <span>Pulse<span className="brand-light">Board</span></span>
@@ -51,6 +52,7 @@ function Sidebar() {
               to={item.path}
               end={item.path === '/'}
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={onClose}
             >
               <Icon size={19} />
               <span>{item.label}</span>
@@ -70,35 +72,10 @@ function Sidebar() {
             <strong>{user?.email || 'Workspace User'}</strong>
             <span>{user?.role || 'Member'}</span>
           </div>
-          <button className="text-button" onClick={logout}>Logout</button>
+          <button className="text-button" onClick={() => { logout(); onClose() }}>Logout</button>
         </div>
       </div>
     </aside>
-  )
-}
-
-function Topbar() {
-  const location = useLocation()
-  const currentPage = navigation.find((item) => item.path === location.pathname)?.label || 'Overview'
-
-  return (
-    <header className="topbar">
-      <div className="topbar-left">
-        <button className="mobile-menu" aria-label="Open navigation"><Menu size={21} /></button>
-        <div>
-          <div className="breadcrumb">Workspace / <strong>{currentPage}</strong></div>
-          <h1>{currentPage}</h1>
-        </div>
-      </div>
-      <div className="topbar-actions">
-        <button className="icon-button" aria-label="Search"><Search size={19} /></button>
-        <button className="icon-button notification-button" aria-label="Notifications">
-          <Bell size={19} /><span></span>
-        </button>
-        <div className="topbar-divider"></div>
-        <div className="topbar-user">U</div>
-      </div>
-    </header>
   )
 }
 
@@ -308,11 +285,14 @@ function Dashboard() {
 }
 
 function AppLayout() {
+  const [mobileOpen, setMobileOpen] = useState(false)
+
   return (
     <div className="app-layout">
-      <Sidebar />
+      {mobileOpen && <button className="sidebar-overlay" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
+      <Sidebar isOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
       <main className="main-area">
-        <Topbar />
+        <Topbar onMenuClick={() => setMobileOpen((open) => !open)} />
         <div className="page-content">
           <Routes>
             <Route path="/" element={<Dashboard />} />

@@ -9,7 +9,14 @@ from app.routers.incidents import router as incidents_router
 from app.routers.alert_channels import router as alert_channels_router
 from app.routers.public_status import router as public_status_router
 
-app = FastAPI(title="PulseBoard")
+is_production = settings.ENV == "production"
+
+app = FastAPI(
+    title="PulseBoard",
+    docs_url=None if is_production else "/docs",
+    redoc_url=None if is_production else "/redoc",
+    openapi_url=None if is_production else "/openapi.json",
+)
 
 Instrumentator().instrument(app).expose(
     app,
@@ -42,6 +49,7 @@ app.add_middleware(
     ],
 )
 
+
 @app.middleware("http")
 async def add_security_headers(request, call_next):
     response = await call_next(request)
@@ -55,12 +63,14 @@ async def add_security_headers(request, call_next):
     )
     return response
 
+
 app.include_router(auth_router)
 app.include_router(monitors_router)
 app.include_router(workspace_router)
 app.include_router(incidents_router)
 app.include_router(alert_channels_router)
 app.include_router(public_status_router)
+
 
 @app.get("/health")
 def health_check():

@@ -20,3 +20,6 @@ class WorkspacePlanUpdate(BaseModel):
 class WorkspacePlanResponse(BaseModel):
     workspace_id: int
     plan: str
+    monitor_count: int
+    max_monitors: int
+    min_interval_seconds: int
