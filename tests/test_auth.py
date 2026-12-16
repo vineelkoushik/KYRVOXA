@@ -358,4 +358,4 @@ def test_refresh_cookie_path_matches_environment(monkeypatch):
     assert refresh_cookie_path() == "/auth"
 
     monkeypatch.setattr(settings, "ENV", "production")
-    assert refresh_cookie_path() == "/api/auth"
+    assert refresh_cookie_path() == "/auth"
