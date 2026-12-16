@@ -5,6 +5,7 @@ import api, {
   refreshAccessToken,
   setAccessToken
 } from '../services/api'
+import { getMyWorkspaces } from '../services/workspace-service'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -15,6 +16,28 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('pulseboard_token')
     localStorage.removeItem('pulseboard_workspace_id')
     setUser(null)
+  }, [])
+
+  const resolveWorkspaceSelection = useCallback(async () => {
+    const workspaces = await getMyWorkspaces()
+
+    if (!Array.isArray(workspaces) || workspaces.length === 0) {
+      throw new Error('Your account does not belong to a workspace.')
+    }
+
+    const savedWorkspaceId = localStorage.getItem('pulseboard_workspace_id')
+    const selectedWorkspace =
+      workspaces.find(
+        (workspace) =>
+          String(workspace.workspace_id) === String(savedWorkspaceId)
+      ) || workspaces[0]
+
+    localStorage.setItem(
+      'pulseboard_workspace_id',
+      String(selectedWorkspace.workspace_id)
+    )
+
+    return selectedWorkspace
   }, [])
 
   const loadCurrentUser = useCallback(async () => {
@@ -51,6 +74,7 @@ export function AuthProvider({ children }) {
         if (!active) return
 
         setAccessToken(token)
+        await resolveWorkspaceSelection()
         await loadCurrentUser()
       } catch {
         if (active) {
@@ -72,7 +96,7 @@ export function AuthProvider({ children }) {
         handleSessionExpired
       )
     }
-  }, [clearSession, loadCurrentUser])
+  }, [clearSession, loadCurrentUser, resolveWorkspaceSelection])
 
   const switchWorkspace = async (workspaceId) => {
     const previousWorkspaceId = localStorage.getItem('pulseboard_workspace_id')
@@ -97,6 +121,7 @@ export function AuthProvider({ children }) {
     setAccessToken(response.data.access_token)
 
     try {
+      await resolveWorkspaceSelection()
       return await loadCurrentUser()
     } catch (error) {
       clearSession()
