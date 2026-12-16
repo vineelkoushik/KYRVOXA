@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.config import settings
@@ -91,7 +91,7 @@ if frontend_dist.is_dir():
 
     @app.get("/", include_in_schema=False)
     def serve_frontend_root():
-        return FileResponse(frontend_index)
+        return RedirectResponse(url="/app", status_code=307)
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def serve_frontend(full_path: str):
