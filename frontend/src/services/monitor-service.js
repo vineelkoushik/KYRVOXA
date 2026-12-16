@@ -40,3 +40,10 @@ export async function getMonitorResponseTime(monitorId) {
   const response = await api.get(`/monitors/${monitorId}/analytics/response-time`)
   return response.data
 }
+
+export async function getMonitorActivity(period = '24h') {
+  const response = await api.get('/dashboard/activity', {
+    params: { period }
+  })
+  return response.data
+}

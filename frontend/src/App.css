@@ -1890,3 +1890,173 @@
 .workspace-menu-error {
   color: #fca5a5;
 }
+
+/* Overview dashboard activity and service health */
+.activity-heading {
+  align-items: flex-start;
+}
+
+.period-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 3px;
+  border: 1px solid #253247;
+  border-radius: 8px;
+  background: #0c1727;
+}
+
+.period-button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.period-button.active {
+  border-color: #155e75;
+  background: #164e63;
+  color: #a5f3fc;
+}
+
+.period-button:disabled {
+  cursor: default;
+}
+
+.activity-chart {
+  width: 100%;
+  height: 235px;
+  margin-top: 12px;
+}
+
+.activity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 17px;
+  margin-top: 8px;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.activity-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.activity-legend i {
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  border-radius: 2px;
+}
+
+.legend-response {
+  background: #67e8f9;
+}
+
+.legend-failures {
+  background: #f87171;
+}
+
+.health-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 18px 0 7px;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.health-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 285px;
+  overflow-y: auto;
+}
+
+.health-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid #253247;
+}
+
+.health-row:last-child {
+  border-bottom: 0;
+}
+
+.health-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.health-dot.up {
+  background: #34d399;
+  box-shadow: 0 0 8px #34d39955;
+}
+
+.health-dot.down {
+  background: #f87171;
+  box-shadow: 0 0 8px #f8717155;
+}
+
+.health-dot.paused {
+  background: #fbbf24;
+}
+
+.health-row-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.health-row-info strong {
+  overflow: hidden;
+  color: #e2e8f0;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.health-row-info span {
+  overflow: hidden;
+  color: #64748b;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitor-state.paused {
+  background: #3b301b;
+  color: #fbbf24;
+}
+
+.monitor-state.unknown {
+  background: #263449;
+  color: #94a3b8;
+}
+
+@media (max-width: 600px) {
+  .activity-heading {
+    flex-direction: column;
+  }
+
+  .period-selector {
+    width: 100%;
+  }
+
+  .period-button {
+    flex: 1;
+    padding: 7px 5px;
+  }
+
+  .health-summary {
+    flex-direction: column;
+  }
+}
