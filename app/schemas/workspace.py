@@ -13,6 +13,12 @@ class MemberResponse(BaseModel):
     role: str
 
 
+class MyWorkspaceResponse(BaseModel):
+    workspace_id: int
+    workspace_name: str
+    role: str
+
+
 class WorkspacePlanUpdate(BaseModel):
     plan: Literal["free", "pro"]
 

@@ -1,4 +1,3 @@
-
 from app.models.base import Base
 from app.models.user import User
 from app.models.workspace import Workspace
@@ -8,3 +7,4 @@ from app.models.monitor_result import MonitorResult
 from app.models.incident import Incident
 from app.models.alert_channel import AlertChannel
 from app.models.alert_log import AlertLog
+from app.models.refresh_token import RefreshToken

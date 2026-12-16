@@ -1,20 +1,30 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Building2, ShieldCheck, Webhook, Plus, Trash2,
-  RefreshCw, Crown, AlertCircle, CheckCircle2
+  RefreshCw, Crown, AlertCircle, CheckCircle2, Users
 } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 import { getAlertChannels, createAlertChannel, deleteAlertChannel } from '../services/alert-channel-service'
-import { getWorkspacePlan } from '../services/workspace-service'
+import {
+  getWorkspacePlan,
+  getWorkspaceMembers,
+  addWorkspaceMember,
+  removeWorkspaceMember
+} from '../services/workspace-service'
 
 export default function Settings() {
   const { user } = useAuth()
   const [channels, setChannels] = useState([])
+  const [members, setMembers] = useState([])
   const [plan, setPlan] = useState(null)
   const [targetUrl, setTargetUrl] = useState('')
+  const [memberEmail, setMemberEmail] = useState('')
   const [loading, setLoading] = useState(true)
+  const [membersLoading, setMembersLoading] = useState(true)
   const [planLoading, setPlanLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [addingMember, setAddingMember] = useState(false)
+  const [removingMemberId, setRemovingMemberId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -43,6 +53,18 @@ export default function Settings() {
     }
   }, [])
 
+  const loadMembers = useCallback(async () => {
+    setMembersLoading(true)
+    try {
+      const response = await getWorkspaceMembers()
+      setMembers(response)
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Unable to load workspace members.')
+    } finally {
+      setMembersLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     let active = true
 
@@ -66,6 +88,17 @@ export default function Settings() {
       })
       .finally(() => {
         if (active) setPlanLoading(false)
+      })
+
+    getWorkspaceMembers()
+      .then((response) => {
+        if (active) setMembers(response)
+      })
+      .catch((err) => {
+        if (active) setError(err.response?.data?.detail || 'Unable to load workspace members.')
+      })
+      .finally(() => {
+        if (active) setMembersLoading(false)
       })
 
     return () => {
@@ -98,6 +131,51 @@ export default function Settings() {
     }
   }
 
+  const handleAddMember = async (event) => {
+    event.preventDefault()
+    setError('')
+    setSuccess('')
+    const email = memberEmail.trim()
+    if (!email) return
+
+    setAddingMember(true)
+    try {
+      const addedMember = await addWorkspaceMember(email)
+      setMemberEmail('')
+      setSuccess(`${addedMember.email} was added to this workspace.`)
+      await loadMembers()
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Unable to add workspace member.')
+    } finally {
+      setAddingMember(false)
+    }
+  }
+
+  const handleRemoveMember = async (member) => {
+    if (!isAdmin || member.role !== 'member') return
+
+    const confirmed = window.confirm(
+      `Remove ${member.email} from this workspace? Their PulseBoard account and memberships in other workspaces will remain unchanged.`
+    )
+    if (!confirmed) return
+
+    setError('')
+    setSuccess('')
+    setRemovingMemberId(member.user_id)
+
+    try {
+      await removeWorkspaceMember(member.user_id)
+      setMembers((current) =>
+        current.filter((item) => item.user_id !== member.user_id)
+      )
+      setSuccess(`${member.email} was removed from this workspace.`)
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Unable to remove workspace member.')
+    } finally {
+      setRemovingMemberId(null)
+    }
+  }
+
   const handleDelete = async (channelId) => {
     if (!window.confirm('Are you sure you want to delete this webhook?')) return
     setError('')
@@ -121,7 +199,7 @@ export default function Settings() {
       <div className="page-heading">
         <div>
           <h1>Settings</h1>
-          <p>Manage your workspace, subscription and alert notification channels.</p>
+          <p>Manage your workspace, team, subscription and alert notification channels.</p>
         </div>
       </div>
 
@@ -139,6 +217,75 @@ export default function Settings() {
           <div className="settings-info-item"><span>Email address</span><strong>{user?.email || '—'}</strong></div>
           <div className="settings-info-item"><span>Workspace role</span><strong className="settings-role">{user?.role || '—'}</strong></div>
         </div>
+      </section>
+
+      <section className="settings-section">
+        <div className="settings-section-heading">
+          <Users size={19} />
+          <div><h2>Team members</h2><p>People who have access to this workspace.</p></div>
+          <button type="button" className="settings-refresh-button" onClick={loadMembers} disabled={membersLoading} aria-label="Refresh team members">
+            <RefreshCw size={16} /> Refresh
+          </button>
+        </div>
+
+        {isAdmin && (
+          <form className="settings-webhook-form" onSubmit={handleAddMember}>
+            <label htmlFor="member-email">Add an existing PulseBoard user</label>
+            <div className="settings-webhook-input-row">
+              <input
+                id="member-email"
+                type="email"
+                placeholder="teammate@example.com"
+                value={memberEmail}
+                onChange={(event) => setMemberEmail(event.target.value)}
+                required
+              />
+              <button type="submit" disabled={addingMember || !memberEmail.trim()}>
+                <Plus size={17} />{addingMember ? 'Adding...' : 'Add member'}
+              </button>
+            </div>
+            <p>The person must already have a PulseBoard account. They will be added as a regular member, not an administrator.</p>
+          </form>
+        )}
+
+        {membersLoading ? (
+          <div className="settings-empty-state">Loading team members...</div>
+        ) : members.length === 0 ? (
+          <div className="settings-empty-state">
+            <Users size={25} />
+            <strong>No team members found</strong>
+            <span>Workspace members will appear here.</span>
+          </div>
+        ) : (
+          <div className="settings-channel-list">
+            {members.map((member) => (
+              <div className="settings-channel-item" key={member.user_id}>
+                <div className="settings-channel-icon"><Users size={19} /></div>
+                <div className="settings-channel-details">
+                  <strong>{member.email}</strong>
+                  <span>User ID: {member.user_id}</span>
+                  <span>Workspace role: <span className="settings-role-inline">{member.role}</span></span>
+                </div>
+                <span className={`settings-member-role ${member.role === 'admin' ? 'settings-member-admin' : ''}`}>
+                  {member.role}
+                </span>
+                {isAdmin && member.role === 'member' && (
+                  <button
+                    type="button"
+                    className="settings-delete-button"
+                    onClick={() => handleRemoveMember(member)}
+                    disabled={removingMemberId !== null}
+                    aria-label={`Remove ${member.email} from this workspace`}
+                  >
+                    <Trash2 size={16} />
+                    {removingMemberId === member.user_id ? 'Removing...' : 'Remove'}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {!isAdmin && <div className="settings-readonly-note"><ShieldCheck size={18} />Only workspace administrators can add or remove team members.</div>}
       </section>
 
       <section className="settings-section">

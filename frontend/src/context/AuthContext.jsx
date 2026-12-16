@@ -1,15 +1,17 @@
-
 import { useCallback, useEffect, useState } from 'react'
 import { AuthContext } from './auth-context'
-import api from '../services/api'
+import api, {
+  clearAccessToken,
+  refreshAccessToken,
+  setAccessToken
+} from '../services/api'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(
-    () => Boolean(localStorage.getItem('pulseboard_token'))
-  )
+  const [loading, setLoading] = useState(true)
 
   const clearSession = useCallback(() => {
+    clearAccessToken()
     localStorage.removeItem('pulseboard_token')
     localStorage.removeItem('pulseboard_workspace_id')
     setUser(null)
@@ -31,24 +33,68 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    const token = localStorage.getItem('pulseboard_token')
+    let active = true
 
-    if (!token) return
+    const handleSessionExpired = () => {
+      clearSession()
+    }
 
-    Promise.resolve()
-      .then(() => loadCurrentUser())
-      .catch(() => {
-        clearSession()
-      })
-      .finally(() => {
-        setLoading(false)
-      })
-  }, [loadCurrentUser, clearSession])
+    window.addEventListener(
+      'pulseboard:session-expired',
+      handleSessionExpired
+    )
+
+    const restoreSession = async () => {
+      try {
+        const token = await refreshAccessToken()
+
+        if (!active) return
+
+        setAccessToken(token)
+        await loadCurrentUser()
+      } catch {
+        if (active) {
+          clearSession()
+        }
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
+    }
+
+    restoreSession()
+
+    return () => {
+      active = false
+      window.removeEventListener(
+        'pulseboard:session-expired',
+        handleSessionExpired
+      )
+    }
+  }, [clearSession, loadCurrentUser])
+
+  const switchWorkspace = async (workspaceId) => {
+    const previousWorkspaceId = localStorage.getItem('pulseboard_workspace_id')
+
+    localStorage.setItem('pulseboard_workspace_id', String(workspaceId))
+
+    try {
+      return await loadCurrentUser()
+    } catch (error) {
+      if (previousWorkspaceId) {
+        localStorage.setItem('pulseboard_workspace_id', previousWorkspaceId)
+      } else {
+        localStorage.removeItem('pulseboard_workspace_id')
+      }
+      throw error
+    }
+  }
 
   const login = async (credentials) => {
     const response = await api.post('/auth/login', credentials)
 
-    localStorage.setItem('pulseboard_token', response.data.access_token)
+    setAccessToken(response.data.access_token)
 
     try {
       return await loadCurrentUser()
@@ -67,8 +113,16 @@ export function AuthProvider({ children }) {
     })
   }
 
-  const logout = () => {
-    clearSession()
+  const logout = async () => {
+    try {
+      await api.post(
+        '/auth/logout',
+        {},
+        { skipAuthRefresh: true }
+      )
+    } finally {
+      clearSession()
+    }
   }
 
   const value = {
@@ -77,7 +131,8 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     login,
     signup,
-    logout
+    logout,
+    switchWorkspace
   }
 
   return (

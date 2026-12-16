@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from './context/useAuth'
 import { getMonitors, createMonitor } from './services/monitor-service'
+import { getMyWorkspaces } from './services/workspace-service'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Monitors from './pages/Monitors'
@@ -25,7 +26,49 @@ const navigation = [
 ]
 
 function Sidebar({ isOpen, onClose }) {
-  const { user, logout } = useAuth()
+  const { user, logout, switchWorkspace } = useAuth()
+  const [workspaces, setWorkspaces] = useState([])
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false)
+  const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState(null)
+  const [workspaceError, setWorkspaceError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    getMyWorkspaces()
+      .then((response) => {
+        if (active) setWorkspaces(response)
+      })
+      .catch(() => {
+        if (active) setWorkspaceError('Unable to load your workspaces.')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const handleWorkspaceSwitch = async (workspaceId) => {
+    if (String(workspaceId) === String(user?.workspace_id)) {
+      setWorkspaceMenuOpen(false)
+      return
+    }
+
+    setSwitchingWorkspaceId(workspaceId)
+    setWorkspaceError('')
+
+    try {
+      await switchWorkspace(workspaceId)
+      setWorkspaceMenuOpen(false)
+      onClose?.()
+    } catch (error) {
+      setWorkspaceError(
+        error.response?.data?.detail || 'Unable to switch workspace.'
+      )
+    } finally {
+      setSwitchingWorkspaceId(null)
+    }
+  }
 
   return (
     <aside className={`sidebar ${isOpen ? "mobile-open" : ""}`}>
@@ -34,14 +77,59 @@ function Sidebar({ isOpen, onClose }) {
         <span>Pulse<span className="brand-light">Board</span></span>
       </div>
       <div className="workspace-label">WORKSPACE</div>
-      <button className="workspace-switcher">
-        <div className="workspace-avatar">P</div>
-        <div className="workspace-info">
-          <strong>{user?.workspace_name || 'My Workspace'}</strong>
-          <span>{user?.role || 'Workspace member'}</span>
-        </div>
-        <span className="switcher-arrow">⌄</span>
-      </button>
+      <div className="workspace-switcher-wrap">
+        <button
+          type="button"
+          className="workspace-switcher"
+          onClick={() => setWorkspaceMenuOpen((open) => !open)}
+          aria-expanded={workspaceMenuOpen}
+          aria-haspopup="true"
+        >
+          <div className="workspace-avatar">
+            {(user?.workspace_name || 'P').charAt(0).toUpperCase()}
+          </div>
+          <div className="workspace-info">
+            <strong>{user?.workspace_name || 'My Workspace'}</strong>
+            <span>{user?.role || 'Workspace member'}</span>
+          </div>
+          <span className="switcher-arrow">{workspaceMenuOpen ? '⌃' : '⌄'}</span>
+        </button>
+
+        {workspaceMenuOpen && (
+          <div className="workspace-menu">
+            <div className="workspace-menu-heading">Your workspaces</div>
+            {workspaces.map((workspace) => {
+              const isCurrent = String(workspace.workspace_id) === String(user?.workspace_id)
+
+              return (
+                <button
+                  type="button"
+                  key={workspace.workspace_id}
+                  className={`workspace-option ${isCurrent ? 'active' : ''}`}
+                  onClick={() => handleWorkspaceSwitch(workspace.workspace_id)}
+                  disabled={switchingWorkspaceId !== null}
+                >
+                  <span className="workspace-option-info">
+                    <strong>{workspace.workspace_name}</strong>
+                    <small>{workspace.role}</small>
+                  </span>
+                  {switchingWorkspaceId === workspace.workspace_id
+                    ? <span className="workspace-option-status">Switching...</span>
+                    : isCurrent
+                      ? <span className="workspace-option-status">Current</span>
+                      : null}
+                </button>
+              )
+            })}
+            {workspaces.length === 0 && (
+              <div className="workspace-menu-empty">No workspaces found.</div>
+            )}
+            {workspaceError && (
+              <div className="workspace-menu-error">{workspaceError}</div>
+            )}
+          </div>
+        )}
+      </div>
       <div className="navigation-label">MENU</div>
       <nav className="navigation">
         {navigation.map((item) => {
@@ -174,6 +262,8 @@ function AddMonitorModal({ onClose, onCreated }) {
 }
 
 function Dashboard() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [monitors, setMonitors] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -216,9 +306,11 @@ function Dashboard() {
           <h2>Welcome to PulseBoard</h2>
           <p>Monitor your services and track their health in one place.</p>
         </div>
-        <button className="primary-button" onClick={() => setModalOpen(true)}>
-          <Plus size={18} /> Add monitor
-        </button>
+        {isAdmin && (
+          <button className="primary-button" onClick={() => setModalOpen(true)}>
+            <Plus size={18} /> Add monitor
+          </button>
+        )}
       </div>
       {error && <div className="panel"><strong>Monitor loading failed</strong><p>{error}</p></div>}
       <section className="metrics-grid">
@@ -279,13 +371,14 @@ function Dashboard() {
           </div>
         )}
       </section>
-      {modalOpen && <AddMonitorModal onClose={() => setModalOpen(false)} onCreated={refreshMonitors} />}
+      {isAdmin && modalOpen && <AddMonitorModal onClose={() => setModalOpen(false)} onCreated={refreshMonitors} />}
     </>
   )
 }
 
 function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const { user } = useAuth()
 
   return (
     <div className="app-layout">
@@ -294,7 +387,7 @@ function AppLayout() {
       <main className="main-area">
         <Topbar onMenuClick={() => setMobileOpen((open) => !open)} />
         <div className="page-content">
-          <Routes>
+          <Routes key={user?.workspace_id}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/monitors" element={<Monitors />} />
             <Route path="/analytics" element={<Analytics />} />

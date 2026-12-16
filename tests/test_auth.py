@@ -266,3 +266,96 @@ def test_admin_can_access_admin_dependency():
     )
     result = require_admin(membership)
     assert result.role == "admin"
+
+
+
+
+def test_login_sets_secure_refresh_cookie(client):
+    signup_user(client)
+    response = login_user(client)
+
+    assert response.status_code == 200
+    cookie = response.cookies.get(auth_router.REFRESH_COOKIE_NAME)
+    assert cookie
+    set_cookie_header = response.headers["set-cookie"].lower()
+    assert "httponly" in set_cookie_header
+    assert "samesite=lax" in set_cookie_header
+    assert "path=/auth" in set_cookie_header
+
+
+def test_refresh_rotates_refresh_token(client):
+    signup_user(client)
+    login_response = login_user(client)
+    old_refresh_token = login_response.cookies.get(
+        auth_router.REFRESH_COOKIE_NAME
+    )
+
+    response = client.post("/auth/refresh")
+
+    assert response.status_code == 200
+    assert response.json()["token_type"] == "bearer"
+    assert response.json()["access_token"]
+
+    new_refresh_token = client.cookies.get(
+        auth_router.REFRESH_COOKIE_NAME
+    )
+    assert new_refresh_token
+    assert new_refresh_token != old_refresh_token
+
+
+def test_old_refresh_token_cannot_be_reused(client):
+    signup_user(client)
+    login_response = login_user(client)
+    old_refresh_token = login_response.cookies.get(
+        auth_router.REFRESH_COOKIE_NAME
+    )
+
+    refresh_response = client.post("/auth/refresh")
+    assert refresh_response.status_code == 200
+
+    client.cookies.set(
+        auth_router.REFRESH_COOKIE_NAME,
+        old_refresh_token,
+        path="/auth",
+    )
+    reuse_response = client.post("/auth/refresh")
+
+    assert reuse_response.status_code == 401
+
+
+def test_logout_revokes_refresh_token(client):
+    signup_user(client)
+    login_response = login_user(client)
+    old_refresh_token = login_response.cookies.get(
+        auth_router.REFRESH_COOKIE_NAME
+    )
+
+    logout_response = client.post("/auth/logout")
+    assert logout_response.status_code == 204
+
+    client.cookies.set(
+        auth_router.REFRESH_COOKIE_NAME,
+        old_refresh_token,
+        path="/auth",
+    )
+    refresh_response = client.post("/auth/refresh")
+
+    assert refresh_response.status_code == 401
+
+
+def test_refresh_without_cookie_returns_401(client):
+    response = client.post("/auth/refresh")
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Refresh session not found"
+
+
+def test_refresh_cookie_path_matches_environment(monkeypatch):
+    from app.config import settings
+    from app.routers.auth import refresh_cookie_path
+
+    monkeypatch.setattr(settings, "ENV", "development")
+    assert refresh_cookie_path() == "/auth"
+
+    monkeypatch.setattr(settings, "ENV", "production")
+    assert refresh_cookie_path() == "/api/auth"

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Activity, Clock3, ExternalLink, Monitor, RefreshCw, Pencil, Trash2, X, History } from 'lucide-react'
 import { checkMonitorNow, getMonitors, updateMonitor, deleteMonitor } from '../services/monitor-service'
 import MonitorHistory from '../components/MonitorHistory'
+import { useAuth } from '../context/useAuth'
 
 function formatDate(value) {
   if (!value) return 'Not available'
@@ -86,6 +87,8 @@ function EditMonitorModal({ monitor, onClose, onSaved }) {
 }
 
 export default function Monitors() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [monitors, setMonitors] = useState([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -193,18 +196,24 @@ export default function Monitors() {
                   <div className="managed-monitor-actions">
                     <span className={`monitor-state ${monitor.state || 'unknown'}`}>{monitor.state || 'unknown'}</span>
                     <div className="monitor-action-buttons">
-                      <button className="secondary-button check-now-button" onClick={() => handleCheckNow(monitor.id)} disabled={checkingId !== null || deletingId !== null || !monitor.is_active}>
-                        <RefreshCw size={14} />{checkingId === monitor.id ? 'Checking...' : 'Check now'}
-                      </button>
+                      {isAdmin && (
+                        <button className="secondary-button check-now-button" onClick={() => handleCheckNow(monitor.id)} disabled={checkingId !== null || deletingId !== null || !monitor.is_active}>
+                          <RefreshCw size={14} />{checkingId === monitor.id ? 'Checking...' : 'Check now'}
+                        </button>
+                      )}
                       <button className="secondary-button monitor-history-button" onClick={() => setHistoryMonitor(monitor)} disabled={checkingId !== null || deletingId !== null}>
                         <History size={14} /> History
                       </button>
-                      <button className="secondary-button monitor-edit-button" onClick={() => setEditingMonitor(monitor)} disabled={checkingId !== null || deletingId !== null}>
-                        <Pencil size={14} /> Edit
-                      </button>
-                      <button className="secondary-button monitor-delete-button" onClick={() => handleDelete(monitor)} disabled={checkingId !== null || deletingId !== null}>
-                        <Trash2 size={14} />{deletingId === monitor.id ? 'Deleting...' : 'Delete'}
-                      </button>
+                      {isAdmin && (
+                        <>
+                          <button className="secondary-button monitor-edit-button" onClick={() => setEditingMonitor(monitor)} disabled={checkingId !== null || deletingId !== null}>
+                            <Pencil size={14} /> Edit
+                          </button>
+                          <button className="secondary-button monitor-delete-button" onClick={() => handleDelete(monitor)} disabled={checkingId !== null || deletingId !== null}>
+                            <Trash2 size={14} />{deletingId === monitor.id ? 'Deleting...' : 'Delete'}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -212,7 +221,7 @@ export default function Monitors() {
             </div>
           )}
       </section>
-      {editingMonitor && <EditMonitorModal monitor={editingMonitor} onClose={() => setEditingMonitor(null)} onSaved={async () => { await loadMonitors(true); setSuccess('Monitor updated successfully.') }} />}
+      {isAdmin && editingMonitor && <EditMonitorModal monitor={editingMonitor} onClose={() => setEditingMonitor(null)} onSaved={async () => { await loadMonitors(true); setSuccess('Monitor updated successfully.') }} />}
       {historyMonitor && <MonitorHistory monitor={historyMonitor} onClose={() => setHistoryMonitor(null)} />}
     </div>
   )
