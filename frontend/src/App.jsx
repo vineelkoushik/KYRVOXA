@@ -223,7 +223,7 @@ function AddMonitorModal({ onClose, onCreated }) {
         <div className="modal-heading">
           <div>
             <h2>Add monitor</h2>
-            <p>Connect a website or service to PulseBoard.</p>
+            <p>Connect a website or service to KYRVOXA.</p>
           </div>
           <button className="modal-close" onClick={onClose} aria-label="Close">
             <X size={20} />
@@ -387,7 +387,7 @@ function Dashboard() {
     <>
       <div className="welcome-section">
         <div>
-          <h2>Welcome to PulseBoard</h2>
+          <h2>Welcome to KYRVOXA</h2>
           <p>Monitor your services and track their health in one place.</p>
         </div>
         {isAdmin && (

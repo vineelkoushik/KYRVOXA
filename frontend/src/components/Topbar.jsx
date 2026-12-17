@@ -99,7 +99,7 @@ export default function Topbar({ onMenuClick }) {
         {panel === 'search' && (
           <div className="topbar-popover search-popover">
             <div className="topbar-popover-heading">
-              <strong>Search PulseBoard</strong>
+              <strong>Search KYRVOXA</strong>
               <button className="topbar-close" aria-label="Close search" onClick={() => setPanel('')}><X size={17} /></button>
             </div>
             <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search monitors or incidents..." />

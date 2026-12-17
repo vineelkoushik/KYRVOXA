@@ -155,7 +155,7 @@ export default function Settings() {
     if (!isAdmin || member.role !== 'member') return
 
     const confirmed = window.confirm(
-      `Remove ${member.email} from this workspace? Their PulseBoard account and memberships in other workspaces will remain unchanged.`
+      `Remove ${member.email} from this workspace? Their KYRVOXA account and memberships in other workspaces will remain unchanged.`
     )
     if (!confirmed) return
 
@@ -230,7 +230,7 @@ export default function Settings() {
 
         {isAdmin && (
           <form className="settings-webhook-form" onSubmit={handleAddMember}>
-            <label htmlFor="member-email">Add an existing PulseBoard user</label>
+            <label htmlFor="member-email">Add an existing KYRVOXA user</label>
             <div className="settings-webhook-input-row">
               <input
                 id="member-email"
@@ -244,7 +244,7 @@ export default function Settings() {
                 <Plus size={17} />{addingMember ? 'Adding...' : 'Add member'}
               </button>
             </div>
-            <p>The person must already have a PulseBoard account. They will be added as a regular member, not an administrator.</p>
+            <p>The person must already have a KYRVOXA account. They will be added as a regular member, not an administrator.</p>
           </form>
         )}
 

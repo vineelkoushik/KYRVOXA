@@ -47,7 +47,7 @@ export default function Signup() {
 
         <div className="auth-heading">
           <h1>Create your account</h1>
-          <p>Start monitoring your services with PulseBoard.</p>
+          <p>Start monitoring your services with KYRVOXA.</p>
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
