@@ -1,28 +1,28 @@
-PulseBoard
+KYRVOXA
 --------------------------------------------------
 
 A Multi-Tenant Website Uptime Monitoring Platform
 
 Built with Python, FastAPI, PostgreSQL, Redis, Celery, and React.
 
-PulseBoard helps users monitor website availability, track response times, manage incidents, view monitoring analytics, configure webhook alerts, and publish public status pages.
+KYRVOXA helps users monitor website availability, track response times, manage incidents, view monitoring analytics, configure webhook alerts, and publish public status pages.
 
 It demonstrates practical backend engineering concepts including multi-tenant architecture, asynchronous task processing, database concurrency control, incident lifecycle management, caching, security validation, automated testing, observability, and production deployment.
 
 IMPORTANT NOTE
 --------------------------------------------------
 
-PulseBoard is a personal portfolio and learning project built to practise backend engineering. It is not a commercial service.
+KYRVOXA is a personal portfolio and learning project built to practise backend engineering. It is not a commercial service.
 
-Other unrelated products also use the name "PulseBoard", and this project is not affiliated with them.
+Other unrelated products also use the name "KYRVOXA", and this project is not affiliated with them.
 
 Please do not enter real or sensitive data into the demo deployment.
 
 GitHub Repository:
-https://github.com/vineelkoushik/PulseBoard
+https://github.com/vineelkoushik/KYRVOXA
 
 Live Application:
-https://pulseboard-api-production.up.railway.app/app
+https://kyrvoxa-api.up.railway.app/app
 
 
 FEATURES
@@ -38,6 +38,7 @@ FEATURES
 - Workspace membership management
 - Workspace plan management
 - Role-based workspace authorization
+- Secure refresh-token cookie handling for production authentication
 
 2. Website Monitoring
 
@@ -48,6 +49,7 @@ FEATURES
 - Manual check-now functionality
 - Monitor states: Unknown, Up, and Down
 - Monitoring history and response-time analytics
+- Public visibility toggle for individual monitors
 - Workspace-scoped monitor management
 - Automatic background monitoring
 
@@ -89,7 +91,8 @@ Real payment processing and subscription billing are not implemented.
 
 - Public HTML status pages
 - Public JSON status endpoints
-- Monitor visibility controls
+- Monitor visibility controls, including hiding monitor data and incident history when disabled
+- Workspace-slug-based public status page URLs
 - 24-hour, 7-day, and 30-day uptime statistics
 - Redis caching
 - Cache invalidation when public monitor data changes
@@ -179,7 +182,7 @@ Railway
 SYSTEM ARCHITECTURE
 --------------------------------------------------
 
-PulseBoard uses an API-driven architecture with asynchronous background monitoring.
+KYRVOXA uses an API-driven architecture with asynchronous background monitoring.
 
 Client
   |
@@ -220,7 +223,7 @@ Prometheus collects application metrics, while Grafana provides metrics visualiz
 BACKGROUND MONITORING WORKFLOW
 --------------------------------------------------
 
-PulseBoard uses Celery Worker and Celery Beat to execute monitoring tasks asynchronously.
+KYRVOXA uses Celery Worker and Celery Beat to execute monitoring tasks asynchronously.
 
 1. Celery Beat triggers the monitor dispatcher every 10 seconds.
 
@@ -253,7 +256,7 @@ This prevents monitoring history from growing indefinitely.
 DATABASE DESIGN
 --------------------------------------------------
 
-PulseBoard uses SQLAlchemy models with Alembic-managed database migrations.
+KYRVOXA uses SQLAlchemy models with Alembic-managed database migrations.
 
 DATABASE TABLES
 
@@ -307,7 +310,7 @@ Workspace-scoped queries help prevent users from accessing data belonging to oth
 UPTIME CALCULATION
 --------------------------------------------------
 
-PulseBoard calculates uptime using successful monitoring checks divided by total monitoring checks within the selected time window.
+KYRVOXA calculates uptime using successful monitoring checks divided by total monitoring checks within the selected time window.
 
 Uptime Percentage =
     (Successful Checks / Total Monitoring Checks) * 100
@@ -342,7 +345,8 @@ API Prefix          Functionality
 
 /dashboard          Workspace-scoped dashboard activity
 
-/status             Public HTML and JSON status pages
+/status/{slug}      Public status HTML page
+/status/{slug}/json  Public status JSON endpoint
 
 /health             Application health check
 
@@ -360,9 +364,9 @@ PREREQUISITES
 
 STEP 1: CLONE THE REPOSITORY
 
-git clone https://github.com/vineelkoushik/PulseBoard.git
+git clone https://github.com/vineelkoushik/KYRVOXA.git
 
-cd PulseBoard
+cd KYRVOXA
 
 STEP 2: CONFIGURE ENVIRONMENT VARIABLES
 
@@ -429,7 +433,7 @@ Prometheus scrapes the API metrics internally.
 SECURITY
 --------------------------------------------------
 
-PulseBoard includes application-level security controls.
+KYRVOXA includes application-level security controls.
 
 - JWT secret validation
 - Argon2 password hashing
@@ -455,7 +459,7 @@ DNS rebinding and time-of-check/time-of-use risks require additional network-lev
 TESTING
 --------------------------------------------------
 
-PulseBoard uses Pytest for automated testing.
+KYRVOXA uses Pytest for automated testing.
 
 RUN THE COMPLETE TEST SUITE
 
@@ -467,7 +471,12 @@ pytest --cov=app --cov-report=term-missing
 
 LATEST RECORDED VERIFICATION
 
-- Backend tests: 156 passed
+- Backend tests: 156 passed (latest previously recorded full-suite run)
+- Production login and refresh flow: Verified after refresh-cookie path fix
+- Incident creation and recovery: Verified in production
+- Discord DOWN and RECOVERED notifications: Confirmed received
+- Public status JSON: Verified with monitor uptime and incident history
+- Public monitor visibility enabled/disabled behavior: Verified
 - Frontend production build: Successful
 - Dashboard activity API: 24h, 7d, and 30d requests returned HTTP 200
 - Railway API deployment: Active
@@ -480,15 +489,32 @@ Test counts and coverage may change as the codebase evolves.
 PRODUCTION DEPLOYMENT
 --------------------------------------------------
 
-PulseBoard's production application is deployed on Railway.
+KYRVOXA's production application is deployed on Railway.
 
 Production Application:
 
-https://pulseboard-api-production.up.railway.app/app
+https://kyrvoxa-api.up.railway.app/app
 
-The production deployment serves the React dashboard and FastAPI backend.
+The production deployment serves the KYRVOXA-branded React dashboard and FastAPI backend.
 
 The application also includes a separate Docker Compose production configuration for a production-style self-hosted deployment.
+
+
+PRODUCTION FEATURE VERIFICATION
+--------------------------------------------------
+
+The following production behaviors have been manually verified:
+
+- Login and refresh-token flow after correcting the refresh cookie path to /auth
+- Failed HTTP check returning status 500 opens an incident after the configured failure threshold
+- Discord DOWN notification is delivered when an incident opens
+- Restoring the monitor to HTTP 200 resolves the incident
+- Discord RECOVERED notification is delivered when the incident resolves
+- Public status endpoint returns workspace status, public monitor state, uptime statistics, and recent incidents
+- Disabling a monitor's public visibility removes it from public monitor data and public incident history; overall status becomes UNKNOWN when no public monitors remain
+- Re-enabling public visibility allows the monitor to appear on the public status page again
+
+These are feature-level production checks and do not replace a full independent security audit or load test.
 
 
 KNOWN LIMITATIONS
@@ -504,7 +530,7 @@ KNOWN LIMITATIONS
 PROJECT GOALS
 --------------------------------------------------
 
-PulseBoard was built to demonstrate practical backend engineering concepts, including:
+KYRVOXA was built to demonstrate practical backend engineering concepts, including:
 
 - REST API development with FastAPI
 - Multi-tenant application architecture
@@ -525,13 +551,13 @@ PulseBoard was built to demonstrate practical backend engineering concepts, incl
 DISCLAIMER
 --------------------------------------------------
 
-PulseBoard is a portfolio project.
+KYRVOXA is a portfolio project.
 
 It has no paid plans, real billing, or service guarantees.
 
 The public demo may be changed, restarted, or taken offline at any time.
 
-The name "PulseBoard" is shared with other unrelated products; no affiliation or endorsement is implied.
+KYRVOXA is a personal portfolio project and is not affiliated with or endorsed by unrelated products or services using similar names.
 
 
 LICENSE
