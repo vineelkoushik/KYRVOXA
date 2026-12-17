@@ -41,11 +41,8 @@ export default function Signup() {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <div className="auth-brand">
-          <div className="auth-brand-icon">
-            <Activity size={23} />
-          </div>
-          <span>KYRVOXA</span>
+        <div className="auth-brand" aria-label="KYRVOXA">
+          <span className="auth-brand-name">KYR<span className="auth-brand-accent">VOXA</span></span>
         </div>
 
         <div className="auth-heading">

@@ -38,7 +38,7 @@ REFRESH_TOKEN_EXPIRE_SECONDS = REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
 
 
 def refresh_cookie_path() -> str:
-    return "/auth"
+    return "/api/auth" if settings.ENV == "production" else "/auth"
 
 
 def create_workspace_slug(name: str) -> str:

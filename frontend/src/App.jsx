@@ -79,9 +79,8 @@ function Sidebar({ isOpen, onClose }) {
 
   return (
     <aside className={`sidebar ${isOpen ? 'mobile-open' : ''}`}>
-      <div className="brand">
-        <div className="brand-icon"><Activity size={22} /></div>
-        <span>KYRVOXA</span>
+      <div className="brand" aria-label="KYRVOXA">
+        <span className="brand-name">KYR<span className="brand-accent">VOXA</span></span>
       </div>
       <div className="workspace-label">WORKSPACE</div>
       <div className="workspace-switcher-wrap">

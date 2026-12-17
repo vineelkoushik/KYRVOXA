@@ -23,26 +23,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   margin-bottom: 38px;
-  font-size: 23px;
-  font-weight: 700;
+}
+
+.auth-brand-name {
   color: #f8fafc;
+  font-family: 'Manrope', sans-serif;
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1;
 }
 
-.auth-brand-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: #1d4ed8;
-  color: white;
-}
-
-.auth-brand-light {
-  color: #60a5fa;
+.auth-brand-accent {
+  background: linear-gradient(100deg, #67e8f9 0%, #38bdf8 52%, #818cf8 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 .auth-heading {
