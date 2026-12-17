@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Activity, LockKeyhole, Mail } from 'lucide-react'
+import { LockKeyhole, Mail } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 import './Login.css'
 
@@ -40,7 +40,7 @@ export default function Login() {
           <div className="auth-brand-icon">
             <Activity size={23} />
           </div>
-          <span>Pulse<span className="auth-brand-light">Board</span></span>
+          <span>KYRVOXA</span>
         </div>
 
         <div className="auth-heading">
